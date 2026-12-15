@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { claimState, formatSeoul, MAX_FILE_BYTES, REFUND_REPLY, scoreReply, shipmentPhase } from './rules.js';
+import ablearnSymbol from './assets/ablearn-symbol.png';
 import './styles.css';
 
 const STORAGE_KEY = 'call-manager-test-history-v1';
@@ -46,7 +47,7 @@ function UploadField({ label, name, sample, file, onChange }) {
         <strong>{label}</strong>
         <small>{file?.name ?? sample}</small>
       </span>
-      <span className="file-action">{file ? '변경' : '선택'}</span>
+      <span className={file ? 'file-action selected' : 'file-action'} aria-hidden="true">{file ? '변경' : '선택'}</span>
       <input id={name} type="file" accept=".txt,text/plain" aria-label={label}
         onChange={(event) => onChange(name, event.target.files[0] ?? null)} />
     </label>
@@ -217,7 +218,6 @@ function App() {
       return;
     }
     try {
-      let repeated = false;
       updateCase(review.id, (current) => {
         if (current.deliveredAt != null && current.deliveredAt !== review.deliveredAt) {
           throw new Error('이미 등록된 실제 도착 시각이 다릅니다. 배송 상태 파일을 확인해 주세요.');
@@ -225,7 +225,6 @@ function App() {
         if (current.departedAt != null && current.departedAt !== review.departedAt) {
           throw new Error('이미 등록된 출발 시각이 다릅니다. 원본 배송 상태를 확인해 주세요.');
         }
-        repeated = current.seconds != null;
         return {
           ...current, requestType: review.requestType, departedAt: review.departedAt, deliveredAt: review.deliveredAt,
           seconds, confirmedAt: timestamp,
@@ -233,9 +232,7 @@ function App() {
         };
       });
       setRun({ started: null, seconds });
-      message(repeated
-        ? '이번 처리 시간 ' + seconds.toFixed(1) + '초를 저장했습니다.'
-        : '답변을 확정했습니다. 처리 시간을 저장했습니다.');
+      setNotice({ text: '답변을 확정하고 고객에게 메일을 발송했습니다.', tone: 'good', simulated: true });
     } catch (error) {
       message(error.message, 'error');
     }
@@ -275,23 +272,22 @@ function App() {
     <>
       <header className="top">
         <div className="top-inner">
-          <a className="brand" href="./" aria-label="콜 매니저 홈">
-            <span className="brand-icon" aria-hidden="true"><i /><i /><i /></span>
-            CALL<span>MANAGER</span>
+          <a className="brand" href="./" aria-label="LOGISTIC MANAGER 홈">
+            <img className="brand-symbol" src={ablearnSymbol} alt="에이블런" />
+            <span>LOGISTIC MANAGER</span>
           </a>
-          <div className="environment"><span /> 배송 상담 실습</div>
         </div>
       </header>
 
       <main className="shell">
         <div className="intro">
           <div>
-            <h1>배송 지연 상담</h1>
+            <h1>배송 상담</h1>
             <p>배송 일정과 규정을 확인해 고객 안내 메일을 작성합니다.</p>
           </div>
           <div className="intro-actions">
             <button type="button" className="button secondary" onClick={clearWorkspace}>Clear</button>
-            <button type="button" className={active ? 'button secondary' : 'button primary'} onClick={start}>
+            <button type="button" className={active ? 'button secondary' : 'button charcoal'} onClick={start}>
               <span className={active ? 'stop-icon' : 'play-icon'} aria-hidden="true" />
               {active ? '측정 취소' : '처리 시작'}
             </button>
@@ -301,19 +297,19 @@ function App() {
         <div className="metrics">
           <div className="metric"><span>처리 시간</span>
             <strong data-testid="elapsed">{seconds == null ? '—' : seconds.toFixed(1) + '초'}</strong>
-            <small>{active ? '업로드와 담당자 검토 시간 포함' : record?.seconds == null ? '처리 시작을 눌러 측정' : record.seconds <= 60 ? '최근 확정 · 60초 이내' : '최근 확정 · 60초 초과'}</small>
           </div>
           <div className="metric"><span>규정 일치율</span>
             <strong data-testid="score" className={grade?.percent === 100 ? 'positive' : ''}>{grade ? grade.percent + '%' : '—'}</strong>
-            <small>{grade ? grade.passes + '/' + grade.checks.length + ' 항목 일치' : '초안 검토 후 표시'}</small>
           </div>
           <div className="metric"><span>클레임 상태</span>
             <strong className={'claim-head ' + claim.tone} data-testid="claim-state">{claim.label}</strong>
-            <small>{record?.claim ? '담당자 기록 · ' + dateFormat(record.claim.at) : '출발 후 48시간 초과 · 미도착 기준'}</small>
           </div>
         </div>
 
-        {notice && <div className={'notice ' + notice.tone} role={notice.tone === 'error' ? 'alert' : 'status'}>{notice.text}</div>}
+        {notice && <div className={'notice ' + notice.tone} role={notice.tone === 'error' ? 'alert' : 'status'}>
+          {notice.simulated && <span className="notice-label">모의 발송</span>}
+          {notice.text}
+        </div>}
 
         <div className="workbench">
           <div className="stack">
@@ -335,7 +331,7 @@ function App() {
                 }} /> DELAY-01 v2 최신 규정 확인</label>
                 {!policyConfirmed && <p className="help">최신 여부를 확인한 뒤 체크하세요. 이전 규정은 업데이트한 파일로 바꿔 주세요.</p>}
               </fieldset>}
-              <button className="button primary full" onClick={analyze} disabled={busy || !files.inquiryText || !files.statusText || !files.policyText || !policyConfirmed}>
+              <button className="button charcoal full" onClick={analyze} disabled={busy || !files.inquiryText || !files.statusText || !files.policyText || !policyConfirmed}>
                 {busy ? '자료 확인 중…' : '자료 검증 및 반영'}
               </button>
             </section>
