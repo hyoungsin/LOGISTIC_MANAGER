@@ -1,0 +1,8 @@
+case_id=DLY-2013
+status=출발 전
+departed_at=
+estimated_arrival_at=
+delivered_at=
+refund_notice_received_at=
+claim_reply=미회신
+claim_replied_at=

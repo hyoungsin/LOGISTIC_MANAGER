@@ -1,0 +1,125 @@
+case_id=DLY-2001
+status=이동 중
+departed_at=2026-12-15 09:00
+estimated_arrival_at=2026-12-16 14:00
+delivered_at=
+refund_notice_received_at=
+claim_reply=미회신
+claim_replied_at=
+
+case_id=DLY-2002
+status=이동 중
+departed_at=2026-12-15 12:00
+estimated_arrival_at=
+delivered_at=
+refund_notice_received_at=
+claim_reply=미회신
+claim_replied_at=
+
+case_id=DLY-2003
+status=이동 중
+departed_at=2026-12-14 10:00
+estimated_arrival_at=
+delivered_at=
+refund_notice_received_at=
+claim_reply=미회신
+claim_replied_at=
+
+case_id=DLY-2004
+status=이동 중
+departed_at=2026-12-12 10:00
+estimated_arrival_at=
+delivered_at=
+refund_notice_received_at=
+claim_reply=미회신
+claim_replied_at=
+
+case_id=DLY-2005
+status=배송완료
+departed_at=2026-12-14 09:00
+estimated_arrival_at=2026-12-15 11:00
+delivered_at=2026-12-15 10:30
+refund_notice_received_at=
+claim_reply=미회신
+claim_replied_at=
+
+case_id=DLY-2006
+status=이동 중
+departed_at=2026-12-15 09:00
+estimated_arrival_at=
+delivered_at=
+refund_notice_received_at=
+claim_reply=미회신
+claim_replied_at=
+
+case_id=DLY-2007
+status=이동 중
+departed_at=2026-12-15 09:00
+estimated_arrival_at=
+delivered_at=
+refund_notice_received_at=
+claim_reply=미회신
+claim_replied_at=
+
+case_id=DLY-2008
+status=이동 중
+departed_at=2026-12-15 09:00
+estimated_arrival_at=2026-12-15 08:00
+delivered_at=
+refund_notice_received_at=
+claim_reply=미회신
+claim_replied_at=
+
+case_id=DLY-2009
+status=이동 중
+departed_at=2026-12-14 08:00
+estimated_arrival_at=2026-12-15 10:00
+delivered_at=
+refund_notice_received_at=
+claim_reply=미회신
+claim_replied_at=
+
+case_id=DLY-2010
+status=이동 중
+departed_at=2026-12-12 10:00
+estimated_arrival_at=
+delivered_at=
+refund_notice_received_at=2026-12-15 12:00
+claim_reply=미회신
+claim_replied_at=
+
+case_id=DLY-2011
+status=이동 중
+departed_at=2026-12-12 10:00
+estimated_arrival_at=
+delivered_at=
+refund_notice_received_at=2026-12-15 12:00
+claim_reply=환불 요청
+claim_replied_at=2026-12-15 12:15
+
+case_id=DLY-2012
+status=이동 중
+departed_at=2026-12-12 10:00
+estimated_arrival_at=
+delivered_at=
+refund_notice_received_at=2026-12-15 12:00
+claim_reply=환불 미요청
+claim_replied_at=2026-12-15 12:30
+
+case_id=DLY-2013
+status=출발 전
+departed_at=
+estimated_arrival_at=
+delivered_at=
+refund_notice_received_at=
+claim_reply=미회신
+claim_replied_at=
+
+case_id=DLY-2014
+status=이동 중
+departed_at=2026-12-15 13:00
+estimated_arrival_at=2026-12-16 15:00
+delivered_at=
+refund_notice_received_at=
+claim_reply=미회신
+claim_replied_at=

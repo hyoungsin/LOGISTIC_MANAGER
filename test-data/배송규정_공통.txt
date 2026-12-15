@@ -1,0 +1,13 @@
+policy_id=DELAY-01
+version=v2
+case_type=배송 지연
+delay_hours=24
+refund_hours=48
+status_line=현재 배송 상태는 {status}입니다.
+schedule_line={departed_at}에 출발했으며, {arrival}.
+eta_unknown=도착 예정 일정은 아직 확정되지 않았습니다.
+delayed_line=배송이 지연되어 죄송합니다. 최대한 빨리 배송하겠습니다.
+refund_line=출발 후 48시간이 지나 자동 환불 대상입니다. 환불하시겠습니까?
+address_before_line=출발 전이라 배송지 변경을 요청하실 수 있습니다. 변경할 주소를 알려 주세요.
+address_after_line=배송이 시작되어 주소 변경이 어렵습니다.
+address_cancel_line=주문을 취소하시면 운송비가 청구되며, 환불이 진행됩니다.

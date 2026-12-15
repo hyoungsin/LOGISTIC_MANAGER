@@ -1,0 +1,2 @@
+case_id=DLY-2001
+inquiry=제 택배는 언제 도착하나요?

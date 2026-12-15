@@ -1,0 +1,8 @@
+case_id=DLY-2099
+status=이동 중
+departed_at=2026-12-15 09:00
+estimated_arrival_at=
+delivered_at=
+refund_notice_received_at=
+claim_reply=미회신
+claim_replied_at=

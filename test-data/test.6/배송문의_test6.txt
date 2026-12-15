@@ -1,0 +1,2 @@
+case_id=DLY-2006
+inquiry=택배 도착 일정을 확인해 주세요.

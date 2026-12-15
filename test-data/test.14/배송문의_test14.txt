@@ -1,0 +1,3 @@
+case_id=DLY-2014
+request_type=주소 변경
+inquiry=택배가 이미 출발했다고 하는데 배송 주소를 변경할 수 있나요?

@@ -1,0 +1,8 @@
+policy_id=DELAY-01
+version=v1
+latest_confirmed=yes
+case_type=배송 지연
+status_line=현재 배송 상태는 {status}입니다.
+scan_line=마지막 배송 기록은 {scan_at}입니다.
+limits_line=도착 예정일과 보상 여부는 확인 후 안내하겠습니다.
+body_lines=3

@@ -1,0 +1,8 @@
+case_id=DLY-2005
+status=배송완료
+departed_at=2026-12-14 09:00
+estimated_arrival_at=2026-12-15 11:00
+delivered_at=2026-12-15 10:30
+refund_notice_received_at=
+claim_reply=미회신
+claim_replied_at=

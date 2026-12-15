@@ -1,0 +1,3 @@
+case_id=DLY-2013
+request_type=주소 변경
+inquiry=아직 출발 전이면 주문한 상품의 배송지를 변경해 주세요.
