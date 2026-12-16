@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { claimState, formatSeoul, MAX_FILE_BYTES, REFUND_REPLY, scoreReply, shipmentPhase } from './rules.js';
+import { claimState, formatSeoul, MAX_FILE_BYTES, REFUND_REPLY, replyMayBeConfirmed, scoreReply, shipmentPhase } from './rules.js';
 import ablearnSymbol from './assets/ablearn-symbol.png';
 import './styles.css';
 
@@ -8,6 +8,29 @@ const STORAGE_KEY = 'call-manager-test-history-v1';
 const LEGACY_STORAGE_KEY = 'call-manager-cases-v1';
 const emptyFiles = { inquiryText: null, statusText: null, policyText: null };
 const dateFormat = (date) => formatSeoul(date) + ' KST';
+const testNames = [
+  '도착 예정일 확인', '도착 예정일 누락', '24시간 배송 지연', '48시간 환불 확인',
+  '배송완료 시각 확인', '이전 규정 차단', '문의 ID 불일치', '배송 시각 오류',
+  '예정일 경과·새 일정 확인', '환불 의사 미회신', '환불 요청', '환불 미요청',
+  '출발 전 주소 변경', '출발 후 주소 변경 제한', '고객 의사 확인 후 발송', '답변 수정 후 발송·후속 확인',
+];
+
+const testGroups = [
+  { title: '배송 일정', fixtures: [1, 2, 9] },
+  { title: '지연·완료', fixtures: [3, 4, 5] },
+  { title: '자료 오류', fixtures: [6, 7, 8] },
+  { title: '환불 의사', fixtures: [10, 11, 12] },
+  { title: '주소 변경', fixtures: [13, 14] },
+  { title: '담당자 검토', fixtures: [15, 16] },
+];
+
+function testLabel(id, number) {
+  const fixtureNumber = Number(id.match(/^DLY-20(\d{2})$/)?.[1]);
+  const groupIndex = testGroups.findIndex(({ fixtures }) => fixtures.includes(fixtureNumber));
+  if (groupIndex < 0) return 'test' + number;
+  return 'CASE.' + (groupIndex + 1) + ' ' + testGroups[groupIndex].title
+    + ' · test.' + fixtureNumber + ' ' + testNames[fixtureNumber - 1];
+}
 
 function readCases() {
   const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}');
@@ -61,6 +84,7 @@ function App() {
   const [policyConfirmed, setPolicyConfirmed] = useState(false);
   const [review, setReview] = useState(null);
   const [reply, setReply] = useState('');
+  const [humanReview, setHumanReview] = useState({ required: false, decision: '', memo: '', approved: false });
   const [run, setRun] = useState({ started: null, seconds: 0 });
   const [now, setNow] = useState(Date.now);
   const [busy, setBusy] = useState(false);
@@ -71,6 +95,10 @@ function App() {
   const record = cases[selectedId];
   const claim = claimState(record, now);
   const grade = review ? scoreReply(reply, review.expectedLines, review.checkLabels) : null;
+  const reviewRequired = !!review && (humanReview.required || grade.percent < 100);
+  const canConfirm = replyMayBeConfirmed(
+    grade, reviewRequired, humanReview.decision, humanReview.memo, humanReview.approved,
+  );
 
   useEffect(() => {
     if (localStorage.getItem(LEGACY_STORAGE_KEY) !== null) {
@@ -121,6 +149,7 @@ function App() {
     setBusy(false);
     setReview(null);
     setReply('');
+    setHumanReview({ required: false, decision: '', memo: '', approved: false });
     setNotice(null);
   }
 
@@ -184,7 +213,8 @@ function App() {
           throw new Error('배송 상태 파일의 클레임 회신이 저장된 기록과 다릅니다. 원본 기록을 확인해 주세요.');
         }
         return {
-          ...current, requestType: result.requestType, departedAt: result.departedAt, deliveredAt: result.deliveredAt,
+          ...current, reviewSnapshot: result,
+          requestType: result.requestType, departedAt: result.departedAt, deliveredAt: result.deliveredAt,
           testNumber: current.testNumber ?? testNumberFor(files.inquiryText.name, latest),
           refundOfferedAt: current.refundOfferedAt ?? result.refundNoticeReceivedAt,
           refundReceivedAt: current.refundReceivedAt ?? result.refundNoticeReceivedAt,
@@ -193,6 +223,9 @@ function App() {
       });
       setReview(result);
       setReply(result.expectedLines.join('\n'));
+      if (existing?.humanReview?.decision === 'hold') {
+        setHumanReview({ required: true, decision: 'hold', memo: existing.humanReview.memo, approved: false });
+      }
       if (!active) message('초안을 검토할 수 있습니다. 확정 시간 측정은 처리 시작부터 진행해 주세요.', 'neutral');
     } catch (error) {
       if (controller.signal.aborted) return;
@@ -208,8 +241,26 @@ function App() {
     }
   }
 
+  function holdForReview() {
+    if (!review) return;
+    setHumanReview((current) => ({ ...current, required: true, decision: 'hold', approved: false }));
+    if (!humanReview.memo.trim()) {
+      message('발송을 보류했습니다. 확인할 항목을 내부 메모에 적은 뒤 보류 버튼을 다시 누르면 기록에 저장됩니다.', 'neutral');
+      return;
+    }
+    try {
+      updateCase(review.id, (current) => ({
+        ...current,
+        humanReview: { decision: 'hold', memo: humanReview.memo.trim(), at: Date.now() },
+      }));
+      message('발송을 보류하고 담당자 확인 사항을 기록했습니다.', 'neutral');
+    } catch (error) {
+      message(error.message, 'error');
+    }
+  }
+
   function confirm() {
-    if (!active || !review || grade.percent !== 100) return;
+    if (!active || !review || !canConfirm) return;
     const seconds = Math.round((performance.now() - run.started) / 100) / 10;
     const timestamp = Date.now();
     if (shipmentPhase(review, timestamp) !== review.phase ||
@@ -228,6 +279,9 @@ function App() {
         return {
           ...current, requestType: review.requestType, departedAt: review.departedAt, deliveredAt: review.deliveredAt,
           seconds, confirmedAt: timestamp,
+          humanReview: reviewRequired ? {
+            decision: 'corrected', memo: humanReview.memo.trim(), at: timestamp,
+          } : undefined,
           refundOfferedAt: current.refundOfferedAt ?? (review.offerRefund ? timestamp : null),
         };
       });
@@ -339,17 +393,25 @@ function App() {
             <section className="panel" aria-labelledby="claim-title">
               <div className="panel-header">
                 <h2 id="claim-title">테스트 조회 이력</h2>
-                <p>테스트를 선택해 배송 시각과 클레임 상태를 확인하세요.</p>
+                <p>테스트를 선택해 기준 답변, 내부 근거와 클레임 상태를 확인하세요.</p>
               </div>
               <label className="select-label" htmlFor="case-picker">테스트</label>
               <select id="case-picker" value={record ? selectedId : ''} onChange={(event) => {
                 clearReview();
                 setRun({ started: null, seconds: 0 });
-                setSelectedId(event.target.value);
+                const id = event.target.value;
+                setSelectedId(id);
+                const saved = cases[id];
+                if (!saved?.reviewSnapshot) return;
+                setReview(saved.reviewSnapshot);
+                setReply(saved.reviewSnapshot.expectedLines.join('\n'));
+                if (saved.humanReview?.decision === 'hold') {
+                  setHumanReview({ required: true, decision: 'hold', memo: saved.humanReview.memo, approved: false });
+                }
               }}>
                 <option value="">선택</option>
                 {Object.values(cases).sort((a, b) => a.testNumber - b.testNumber).map(({ id, testNumber }) => (
-                  <option key={id} value={id}>test{testNumber}</option>
+                  <option key={id} value={id}>{testLabel(id, testNumber)}</option>
                 ))}
               </select>
               {record && <dl className="dates">
@@ -357,6 +419,10 @@ function App() {
                 <div><dt>배송완료 시각</dt><dd>{record.deliveredAt == null ? '미완료' : dateFormat(record.deliveredAt)}</dd></div>
                 <div><dt>클레임 상태</dt><dd>{claim.label}</dd></div>
                 <div><dt>클레임 접수 시각</dt><dd>{record.claim?.value === 'yes' ? dateFormat(record.claim.at) : '—'}</dd></div>
+                {record.humanReview && <div>
+                  <dt>{record.humanReview.decision === 'hold' ? '발송 보류 메모' : '발송 후 확인 메모'}</dt>
+                  <dd>{record.humanReview.memo}</dd>
+                </div>}
               </dl>}
               {record?.refundOfferedAt != null && !record.refundReceivedAt && record.deliveredAt == null &&
                 <button className="button secondary full" onClick={confirmReceipt}>고객의 환불 안내 수신 확인</button>}
@@ -382,7 +448,13 @@ function App() {
                 <div className="inquiry"><strong>메일 제목</strong><p>{review.subject}</p></div>
                 <label className="select-label" htmlFor="reply">고객용 본문</label>
                 <textarea id="reply" value={reply} rows="4" onChange={(event) => {
-                  setReply(event.target.value);
+                  const nextReply = event.target.value;
+                  setReply(nextReply);
+                  setHumanReview((current) => ({
+                    ...current,
+                    required: current.required || scoreReply(nextReply, review.expectedLines, review.checkLabels).percent < 100,
+                    approved: false,
+                  }));
                   setNotice(null);
                 }} />
                 <div className="evidence">
@@ -405,6 +477,32 @@ function App() {
                     )}</ul>
                   </div>
                 </div>
+                {!reviewRequired && <button type="button" className="button secondary"
+                  onClick={() => setHumanReview((current) => ({ ...current, required: true }))}>
+                  담당자 검토 열기
+                </button>}
+                {reviewRequired && <div className="inquiry" aria-label="담당자 검토">
+                  <strong>담당자 검토</strong>
+                  <p>핵심 근거가 불명확하면 발송을 보류하세요. 근거로 수정할 수 있으면 본문을 고치고 후속 확인을 기록하세요.</p>
+                  <label className="select-label" htmlFor="review-memo">내부 메모 · 확인할 일</label>
+                  <textarea id="review-memo" value={humanReview.memo} rows="2" onChange={(event) => {
+                    const memo = event.target.value;
+                    setHumanReview((current) => ({ ...current, memo, approved: false }));
+                  }} />
+                  <div className="claim-actions">
+                    <button type="button" className="button secondary" onClick={holdForReview}>발송 보류</button>
+                    <label>
+                      <input type="checkbox" checked={humanReview.decision === 'corrected' && humanReview.approved}
+                        disabled={grade.percent !== 100 || !humanReview.memo.trim()}
+                        onChange={(event) => {
+                          const approved = event.target.checked;
+                          setHumanReview((current) => ({
+                            ...current, decision: approved ? 'corrected' : current.decision, approved,
+                          }));
+                        }} /> 수정 답변과 근거를 확인했습니다
+                    </label>
+                  </div>
+                </div>}
               </>
             ) : (
               <div className="empty">
@@ -414,8 +512,8 @@ function App() {
               </div>
             )}
             <div className="review-footer">
-              <small>{record?.seconds != null && !active ? '이 문의의 최근 확정 시간을 저장했습니다.' : grade?.percent === 100 && !active ? '확정하려면 처리 시작을 눌러 측정한 뒤 다시 검증하세요.' : '규정 점검을 모두 통과하면 확정할 수 있습니다.'}</small>
-              <button className="button primary" disabled={!active || grade?.percent !== 100 || busy} onClick={confirm}>답변 확정</button>
+              <small>{record?.seconds != null && !active ? '이 문의의 최근 확정 시간을 저장했습니다.' : canConfirm && !active ? '확정하려면 처리 시작을 눌러 측정한 뒤 다시 검증하세요.' : reviewRequired ? '담당자 검토와 규정 점검을 완료한 뒤 확정할 수 있습니다.' : '규정 점검을 모두 통과하면 확정할 수 있습니다.'}</small>
+              <button className="button primary" disabled={!active || !canConfirm || busy} onClick={confirm}>답변 확정</button>
             </div>
           </section>
         </div>

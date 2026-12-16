@@ -40,6 +40,12 @@ export function scoreReply(text, expectedLines, labels = ['배송 상태 문구'
   return { checks, passes, percent: Math.round(passes * 100 / checks.length) };
 }
 
+export function replyMayBeConfirmed(grade, required, decision, memo, approved) {
+  if (grade?.percent !== 100) return false;
+  if (!required) return true;
+  return decision === 'corrected' && memo.trim().length > 0 && approved;
+}
+
 export function claimState(record, now) {
   if (!record) return { label: '—', tone: 'neutral', editable: false };
   if (record.claim?.value === 'yes') return { label: '환불 대상', tone: 'good', editable: false };

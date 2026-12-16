@@ -108,3 +108,16 @@ GitHub와 연결한 뒤에는 `main`에 푸시할 때 운영 배포가 갱신됩
 | [test.12](test-data/test.12) | 환불 미요청 회신 · 회신 확인 안내                                                                                                                                                                                                                                    |
 | [test.13](test-data/test.13) | 출발 전 주소 변경 요청 가능 안내                                                                                                                                                                                                                                      |
 | [test.14](test-data/test.14) | 배송 시작 후 주소 변경 제한 · 취소 시 운송비 청구 및 환불 안내                                                                                                                                                                                                       |
+| [test.15](test-data/test.15) | **고객 의사 확인 후 발송** · 주소 변경을 완료했다는 초안을 담당자가 보류하고 내부 메모를 남김 |
+| [test.16](test-data/test.16) | **답변 수정 후 발송·후속 확인** · 근거 없는 내일 도착 안내를 수정하고 내부 메모 작성과 담당자 승인 후 모의 발송 |
+
+### 시연에서 부르는 테스트 유형
+
+| CASE | 강의 이름 | 테스트 파일 |
+| --- | --- | --- |
+| CASE.1 | 배송 일정 | test.1, test.2, test.9 |
+| CASE.2 | 지연·완료 | test.3, test.4, test.5 |
+| CASE.3 | 자료 오류 | test.6, test.7, test.8 |
+| CASE.4 | 환불 의사 | test.10, test.11, test.12 |
+| CASE.5 | 주소 변경 | test.13, test.14 |
+| CASE.6 | 담당자 검토 | test.15, test.16 |
